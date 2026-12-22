@@ -45,7 +45,7 @@ export function lightFor(sun, moon, rose, weather = { sun: 1, cloud: 0, wet: 0 }
   };
   return {
     dir, color, direct, sky, night, byMoon,
-    left: wall(-1, 0), right: wall(1, 0), rose: wall(0, -1),
+    left: wall(-1, 0), right: wall(1, 0), rose: wall(0, -1), back: wall(0, 1),
     candles: Math.max(1 - step(-5, 5, h), 0.75 * step(0.75, 1, weather.cloud) * (0.4 + 0.6 * weather.wet)),   // and on dark days
     wet: weather.wet,
     exposure: 1.02 + 0.5 * night * (1 - 0.5 * moonK),   // eyes open up in the dark

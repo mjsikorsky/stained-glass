@@ -218,7 +218,7 @@ export function createWindows(renderer, { sunDir, time, noiseTex }) {
   // ---- how far each window has filled (the height of the glass front), and the rose (radius)
   const frontL = uniformArray([0, 0, 0, 0, 0].map(() => 0), 'float');
   const frontR = uniformArray([0, 0, 0, 0, 0].map(() => 0), 'float');
-  const U = { wet: uniform(0), rose: uniform(0), glowL: uniform(new THREE.Vector3(1, 1, 1)), glowR: uniform(new THREE.Vector3(1, 1, 1)), glowRose: uniform(new THREE.Vector3(1, 1, 1)), fade: uniform(1), gain: uniform(2.3) };
+  const U = { wet: uniform(0), rose: uniform(0), glowL: uniform(new THREE.Vector3(1, 1, 1)), glowR: uniform(new THREE.Vector3(1, 1, 1)), glowRose: uniform(new THREE.Vector3(1, 1, 1)), glowBack: uniform(new THREE.Vector3(1, 1, 1)), fade: uniform(1), gain: uniform(2.3) };
 
   // rain running down the outside: wandering streaks that darken the glass a little, with a bright edge
   const rain = (across, y) => {
@@ -256,21 +256,22 @@ export function createWindows(renderer, { sunDir, time, noiseTex }) {
     return mesh;
   };
   const glassL = S(-1), glassR = S(1);
-  // the rose glass
-  const roseMesh = (() => {
+  // the rose glass, and its twin's at the other end
+  const roseAt = (atZ, glow) => {
     const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
     const s = texture(rtRose.texture, uv());
     const rr = length(uv().sub(0.5).mul(2 * RR));
     const age = U.rose.sub(rr);
     const set = smoothstep(0.0, 0.06, age);
     const hot = exp(age.max(0).div(-0.5));
-    m.colorNode = s.rgb.mul(U.glowRose).mul(rain(uv().x.mul(2 * RR), uv().y.mul(2 * RR))).mul(2.3).mul(hot.mul(1.6).add(1)).add(vec3(1, 0.92, 0.75).mul(smoothstep(0.15, 0.0, abs(age)).mul(3)));
+    m.colorNode = s.rgb.mul(glow).mul(rain(uv().x.mul(2 * RR), uv().y.mul(2 * RR))).mul(2.3).mul(hot.mul(1.6).add(1)).add(vec3(1, 0.92, 0.75).mul(smoothstep(0.15, 0.0, abs(age)).mul(3)));
     m.opacityNode = s.a.mul(set).mul(U.fade);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2 * RR, 2 * RR), m);
-    mesh.position.set(HALL.rose[0], HALL.rose[1], HALL.roseZ);
+    mesh.position.set(HALL.rose[0], HALL.rose[1], atZ);
     mesh.renderOrder = 3;
     return mesh;
-  })();
+  };
+  const roseMesh = roseAt(HALL.roseZ, U.glowRose), backMesh = roseAt(HALL.backZ, U.glowBack);
 
   // ---- the light through the walls at a point: which wall the sun's ray leaves by, and what it passes through.
   // Returns { open (0..1, how much of the sun gets in along this line), tint (colour the light takes on) }.
@@ -321,5 +322,5 @@ export function createWindows(renderer, { sunDir, time, noiseTex }) {
     U.rose.value = k >= 1 ? 99 : 3.6 * ease((k * 2.2 - 1.2) / 1);
   }
 
-  return { glassL, glassR, roseMesh, through, tintAt, fill, U, rtL, rtR, rtRose, frontL, frontR };
+  return { glassL, glassR, roseMesh, backMesh, through, tintAt, fill, U, rtL, rtR, rtRose, frontL, frontR };
 }

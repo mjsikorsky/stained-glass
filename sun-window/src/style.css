@@ -3,12 +3,17 @@
 [hidden] { display: none !important; }
 html, body { height: 100%; }
 body { margin: 0; background: #0c0908; color: var(--ink); font: 300 20px/1.35 Grenze, Georgia, serif; overflow: hidden; }
-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s; }
+canvas { touch-action: none; cursor: grab; outline-offset: -4px !important; position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s; }
 .ready canvas { opacity: 1; }
 #loading { position: fixed; inset: 0; display: grid; place-content: center; margin: 0; padding: 24px; text-align: center; color: var(--dim); transition: opacity 0.6s; }
 .ready #loading { opacity: 0; pointer-events: none; }
 
-#face { position: fixed; inset: auto 0 0; padding: 120px max(4vw, 20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(4vw, 20px, env(safe-area-inset-left));
+#hint { position: fixed; inset: max(24px, env(safe-area-inset-top)) 0 auto; margin: 0; padding: 0 20px; text-align: center; pointer-events: none; opacity: 0; text-shadow: 0 1px 10px #0c0908, 0 0 3px #0c0908; }
+.ready #hint { animation: hint 9s 2s both; }
+.turned #hint { display: none; }
+@keyframes hint { 0%, 100% { opacity: 0; } 12%, 85% { opacity: 1; } }
+
+#face { pointer-events: none; position: fixed; inset: auto 0 0; padding: 120px max(4vw, 20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(4vw, 20px, env(safe-area-inset-left));
   --controls: 156px; }
 /* the shade behind the words, and the words themselves, sink when the controls go */
 #face::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#0c090800, #0c0908a6 60%, #0c0908d9); transition: transform 0.8s; }
@@ -21,7 +26,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; o
 #facts p:first-child { font-size: 26px; font-weight: 500; }
 #facts p + p { color: var(--dim); }
 
-#controls { transition: opacity 0.6s; }
+#controls { pointer-events: auto; transition: opacity 0.6s; }
 #track { position: relative; height: 92px; margin-top: 14px; border-radius: 6px; }
 #curve { width: 100%; height: 100%; display: block; overflow: visible; }
 #curve path { fill: none; stroke: #fff3df55; stroke-width: 1.5; }
@@ -42,7 +47,8 @@ button { min-height: 44px; padding: 0; border: 0; background: none; cursor: poin
 #buttons #live { color: var(--sun); }
 :focus-visible { outline: 2px solid var(--sun); outline-offset: 4px; }
 
-.ready.idle { cursor: none; }
+.ready.idle canvas { cursor: none; }
+.ready.idle canvas:active { cursor: grabbing; }
 .ready.idle #controls { opacity: 0; pointer-events: none; }
 .ready.idle.quiet #face { opacity: 0; }
 #face { transition: opacity 0.6s; overflow: clip; }

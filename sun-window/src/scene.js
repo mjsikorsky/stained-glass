@@ -9,6 +9,7 @@ import { createWindows } from './hall/windows.js';
 import { createHall } from './hall/hall.js';
 import { createShafts } from './hall/shafts.js';
 import { createMotes } from './hall/motes.js';
+import { pose } from './view.js';
 
 const v3 = (a = [0, 0, 0]) => new THREE.Vector3(...a);
 
@@ -33,7 +34,7 @@ export async function createScene(canvas, { forceWebGL = false } = {}) {
   const windows = createWindows(renderer, { sunDir: uSun, time: uTime, noiseTex: noise });
   const hall = await createHall({ grain, noiseTex: noise, time: uTime });
   const floor = createFloor({ grain, noiseTex: noise });
-  scene.add(windows.glassL, windows.glassR, windows.roseMesh, hall.group, hall.flames, ...hall.lights, floor.mesh);
+  scene.add(windows.glassL, windows.glassR, windows.roseMesh, windows.backMesh, hall.group, hall.flames, ...hall.lights, floor.mesh);
 
   const beam = new THREE.DirectionalLight(0xffffff, 1);
   // only the beam takes the glass's colours, so stone in shadow keeps its own
@@ -77,7 +78,7 @@ export async function createScene(canvas, { forceWebGL = false } = {}) {
 
   // ---- the sun as last drawn into the shadow map: redrawn once it has moved enough to see
   const drawn = v3();
-  let candles = 0, scale = 1;
+  let candles = 0, scale = 1, lens = 54;
 
   function setLight(l) {
     const d = v3(l.dir).normalize();
@@ -91,6 +92,7 @@ export async function createScene(canvas, { forceWebGL = false } = {}) {
     windows.U.glowL.value.set(...l.left);
     windows.U.glowR.value.set(...l.right);
     windows.U.glowRose.value.set(...l.rose);
+    windows.U.glowBack.value.set(...l.back);
     // light that has already bounced about the hall
     hemi.color.setRGB(...l.sky);
     hemi.intensity = 2.3;
@@ -110,19 +112,23 @@ export async function createScene(canvas, { forceWebGL = false } = {}) {
     renderer.setSize(w, h, false);
     uTexel.value.set(2 / (w * ratio), 2 / (h * ratio));
     camera.aspect = w / h;
-    camera.fov = camera.aspect >= 1.4 ? 54 : Math.min(78, 54 * (1.4 / camera.aspect) ** 0.6);
+    lens = camera.aspect >= 1.4 ? 54 : Math.min(78, 54 * (1.4 / camera.aspect) ** 0.6);
+    camera.fov = lens;
     camera.updateProjectionMatrix();
     beam.shadow.needsUpdate = true;
   }
   new ResizeObserver(resize).observe(canvas);
   resize();
 
-  // t: seconds since the start; look: -1..1, where the pointer leans the view
-  function render(t, look, still) {
+  // t: seconds since the start; view: { yaw, pitch, zoom } from view.js; look: -1..1, where the mouse leans it
+  function render(t, view, look, still) {
     uTime.value = t;
     const s = still ? 0 : 1;
-    camera.position.set(0.5 + look.x * 0.7 + s * 0.35 * Math.sin(t / 23), 2.5 + s * 0.12 * Math.sin(t / 17), 9.2);
-    camera.lookAt(look.x * 2.4, 6.3 - look.y * 1.1, -14);
+    const { at, to } = pose({ yaw: view.yaw + look.x * 0.06 + s * 0.03 * Math.sin(t / 23), pitch: view.pitch - look.y * 0.05 });
+    camera.position.set(at[0], at[1] + s * 0.12 * Math.sin(t / 17), at[2]);
+    camera.lookAt(...to);
+    const fov = 2 * Math.atan(Math.tan(lens * Math.PI / 360) / view.zoom) * 180 / Math.PI;
+    if (Math.abs(fov - camera.fov) > 1e-3) { camera.fov = fov; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
     const f = still ? 0.95 : 0.92 + 0.05 * Math.sin(t * 9.1) + 0.03 * Math.sin(t * 5.7);
     hall.lights.forEach((l, i) => { l.intensity = 9 * candles * (f + s * 0.02 * Math.sin(t * 7 + i)); });

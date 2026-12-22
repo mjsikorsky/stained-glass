@@ -3,13 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <title>Sun window</title>
-    <meta name="claude:search" content="A Gothic hall whose stained-glass windows are lit by the real sun and moon for a chosen place, right now. A full-screen ambient clock: coloured light crosses the floor through the day, sunset comes through the rose window, candles light at night, and cloud and rain dim the hall. Drag the day curve to see any hour, or play a whole day in a minute." />
+    <meta name="claude:search" content="A Gothic hall whose stained-glass windows are lit by the real sun and moon for a chosen place, right now. A full-screen ambient clock: coloured light crosses the floor through the day, sunset comes through the rose window, candles light at night, and cloud and rain dim the hall. Drag the scene to look around the hall. Drag the day curve to see any hour, or play a whole day in a minute." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0c0908" />
   </head>
   <body>
-    <canvas id="stage" role="img" aria-label="A Gothic hall with sunlight falling through stained-glass windows"></canvas>
+    <canvas id="stage" tabindex="0" role="application" aria-label="A Gothic hall with sunlight falling through stained-glass windows. Arrow keys look around, plus and minus zoom."></canvas>
     <p id="loading">Raising the hall…</p>
+
+    <p id="hint">Drag to look around, pinch or scroll to zoom</p>
 
     <main id="face">
       <div id="top">
@@ -28,6 +30,7 @@
         </div>
         <div id="buttons">
           <button type="button" id="live" hidden>Back to now</button>
+          <button type="button" id="front" hidden>Face the rose</button>
           <button type="button" id="play">Play the day</button>
           <button type="button" id="settings">Place and settings</button>
           <button type="button" id="full">Full screen</button>

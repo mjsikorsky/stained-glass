@@ -4,6 +4,7 @@ import './style.css';
 import { sun, moon, crossings, dayOf, HORIZON } from './astro.js';
 import { lightFor } from './sky.js';
 import { createWeather, through, describe, SKIES, CLEAR } from './weather.js';
+import { createView } from './view.js';
 import { PLACES } from './places.js';
 
 const $ = (id) => document.getElementById(id);
@@ -194,7 +195,15 @@ $('here').addEventListener('click', () => {
 
 // ---- the controls step aside when nobody is using them
 let idle = 0;
-function wake() {
+const view = createView($('stage'), {
+  onTurn() { document.body.classList.add('idle', 'turned'); clearTimeout(idle); try { localStorage.setItem('sun-window-turned', '1'); } catch { /* private window */ } },
+  onChange(moved) { $('front').hidden = !moved; },
+});
+$('front').addEventListener('click', () => view.reset());
+try { if (localStorage.getItem('sun-window-turned')) document.body.classList.add('turned'); } catch { /* private window */ }
+function wake(e) {
+  if (e?.type === 'pointermove' && view.dragging) return;      // nothing in the way while looking round
+
   document.body.classList.remove('idle');
   clearTimeout(idle);
   idle = setTimeout(() => { if (!panel.open && !document.activeElement?.matches(':focus-visible')) document.body.classList.add('idle'); else wake(); }, 5000);
@@ -202,7 +211,7 @@ function wake() {
 for (const e of ['pointermove', 'pointerdown', 'keydown', 'focusin']) addEventListener(e, wake, { passive: true });
 wake();
 const aim = { x: 0, y: 0 }, look = { x: 0, y: 0 };
-addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !panel.open) { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
+addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !panel.open && !view.dragging) { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 
 // ---------------------------------------------------------------- run
 let hall = null, dirty = true, lastWords = 0, lastLight = NaN, bodies = null, lastFrame = 0;
@@ -249,7 +258,7 @@ if (hall) {
     look.x += (aim.x - look.x) * 0.04; look.y += (aim.y - look.y) * 0.04;
     update(ms);
     hall.fill(still() ? 1 : (ms - shown - 300) / 3500);
-    hall.render(still() ? 0 : ms / 1000, still() ? { x: 0, y: 0 } : look, still());
+    hall.render(still() ? 0 : ms / 1000, view.step(Math.min(dt, 100) / 1000, still()), still() ? { x: 0, y: 0 } : look, still());
   };
   requestAnimationFrame(frame);
 }

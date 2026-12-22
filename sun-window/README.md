@@ -22,6 +22,7 @@ npm run dev
 
 - It starts in the city your time zone is named after. **Place and settings** has 467 places, takes any latitude and longitude, and can use your location. The sun and moon are worked out in the browser.
 - Drag along the day curve to see any hour of today. **Play the day** runs 24 hours in a minute.
+- Drag, or swipe with one finger, to look all the way round the hall. Pinch or scroll to zoom. Arrow keys and `+` / `-` work too. **Face the rose** takes you back.
 - The controls fade after a few seconds. The clock can fade with them.
 - In full screen it asks the browser to keep the display on.
 - Add `?at=2026-06-21T18:40:00Z` to hold a moment, or `?webgl` to use WebGL 2 instead of WebGPU.
