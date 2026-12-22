@@ -30,7 +30,7 @@ export async function createScene(canvas, { forceWebGL = false } = {}) {
   grain.colorSpace = THREE.SRGBColorSpace;
   grain.anisotropy = 8;
 
-  const windows = createWindows(renderer, { sunDir: uSun });
+  const windows = createWindows(renderer, { sunDir: uSun, time: uTime, noiseTex: noise });
   const hall = await createHall({ grain, noiseTex: noise, time: uTime });
   const floor = createFloor({ grain, noiseTex: noise });
   scene.add(windows.glassL, windows.glassR, windows.roseMesh, hall.group, hall.flames, ...hall.lights, floor.mesh);
@@ -98,6 +98,7 @@ export async function createScene(canvas, { forceWebGL = false } = {}) {
     bounce.intensity = l.direct * 16 * Math.max(0.2, d.y);
     roseGlow.color.setRGB(...l.rose.map((c, i) => c * [1, 0.72, 0.85][i]));
     roseGlow.intensity = 14;
+    windows.U.wet.value = l.wet;
     uExposure.value = l.exposure;
     candles = l.candles;
   }

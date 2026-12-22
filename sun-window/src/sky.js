@@ -22,7 +22,8 @@ export function toHall({ azimuth, altitude }, rose) {
   return [Math.cos(e) * Math.sin(a), Math.sin(e), -Math.cos(e) * Math.cos(a)];
 }
 
-export function lightFor(sun, moon, rose) {
+// weather: what weather.js lets through { sun, cloud, wet }, each 0 to 1
+export function lightFor(sun, moon, rose, weather = { sun: 1, cloud: 0, wet: 0 }) {
   const h = sun.altitude;
   const sunK = step(-0.9, 7, h) * 0.75 + step(-0.9, 1.5, h) * 0.25;
   const night = 1 - step(-9, -4, h);
@@ -30,8 +31,11 @@ export function lightFor(sun, moon, rose) {
   const byMoon = h < -2;                         // both are dark at the hand-over, so the jump never shows
   const dir = toHall(byMoon ? { ...moon, altitude: Math.max(moon.altitude, 0.5) } : { ...sun, altitude: Math.max(h, 0.3) }, rose);
   const color = byMoon ? [0.55, 0.7, 1] : ramp(SUN, h);
-  const direct = byMoon ? moonK * 0.55 : sunK * 2.7;
-  const sky = ramp(SKY, h), band = ramp(BAND, h);
+  const direct = (byMoon ? moonK * 0.55 : sunK * 2.7) * weather.sun;
+  // cloud greys the sky and dims it, rain cloud more so, and hides the glow of a low sun
+  const blue = ramp(SKY, h), grey = (blue[0] + blue[1] + blue[2]) / 3, dim = 1 - 0.22 * weather.cloud - 0.25 * weather.wet;
+  const sky = weather.cloud ? mix(blue, [grey * 0.97, grey, grey * 1.05], weather.cloud * 0.85).map((c) => c * dim) : blue;
+  const band = ramp(BAND, h).map((c) => c * (1 - 0.85 * weather.cloud));
   const toSun = toHall({ azimuth: sun.azimuth, altitude: 0 }, rose);
   // each wall's glass: the sky it faces, the glow round a low sun, and the sun or moon itself behind it
   const wall = (nx, nz) => {
@@ -42,7 +46,8 @@ export function lightFor(sun, moon, rose) {
   return {
     dir, color, direct, sky, night, byMoon,
     left: wall(-1, 0), right: wall(1, 0), rose: wall(0, -1),
-    candles: 1 - step(-5, 5, h),
+    candles: Math.max(1 - step(-5, 5, h), 0.75 * step(0.75, 1, weather.cloud) * (0.4 + 0.6 * weather.wet)),   // and on dark days
+    wet: weather.wet,
     exposure: 1.02 + 0.5 * night * (1 - 0.5 * moonK),   // eyes open up in the dark
   };
 }

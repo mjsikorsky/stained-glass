@@ -20,13 +20,17 @@ npm run dev
 
 ## Using it
 
-- It starts in the city your time zone is named after. **Place and settings** has 467 places, takes any latitude and longitude, and can use your location. Everything is worked out in the browser; your place is not sent anywhere.
+- It starts in the city your time zone is named after. **Place and settings** has 467 places, takes any latitude and longitude, and can use your location. The sun and moon are worked out in the browser.
 - Drag along the day curve to see any hour of today. **Play the day** runs 24 hours in a minute.
 - The controls fade after a few seconds. The clock can fade with them.
 - In full screen it asks the browser to keep the display on.
 - Add `?at=2026-06-21T18:40:00Z` to hold a moment, or `?webgl` to use WebGL 2 instead of WebGPU.
 
-Weather is not included: it is always a clear day.
+## Weather
+
+Cloud, rain and snow come live from [Open-Meteo](https://open-meteo.com/) (free for non-commercial use, no key, data under CC BY 4.0), refreshed every half hour. Broken cloud drifts across the sun, overcast takes the beams away, rain runs down the glass and dark days light the candles. The request holds the place rounded to about 10 km and nothing else about you. **Sky** in the settings swaps the live weather for one you choose, and then nothing is sent.
+
+If the service cannot be reached the sky is shown clear and the page says so. That is always the case for a copy hosted as a Claude artifact, where pages may not call other sites.
 
 ## How it works
 
@@ -34,6 +38,7 @@ Weather is not included: it is always a clear day.
 |---|---|
 | `src/astro.js` | Sun and moon positions, sunrise and sunset, local days. `npm test` checks them against PyEphem |
 | `src/sky.js` | Turns those into light: strength, colour, and how brightly each wall's glass glows |
+| `src/weather.js` | The forecast, and what the clouds let through |
 | `src/scene.js` | The hall, the sunbeam, the shafts in the air and the picture |
 | `src/hall/` | The hall's stone, glass, light shafts and dust |
 | `src/places.js` | Written by `npm run places` from the IANA time zone table |

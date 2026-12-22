@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <title>Sun window</title>
-    <meta name="claude:search" content="A Gothic hall whose stained-glass windows are lit by the real sun and moon for a chosen place, right now. A full-screen ambient clock: coloured light crosses the floor through the day, sunset comes through the rose window, candles light at night. Drag the day curve to see any hour, or play a whole day in a minute." />
+    <meta name="claude:search" content="A Gothic hall whose stained-glass windows are lit by the real sun and moon for a chosen place, right now. A full-screen ambient clock: coloured light crosses the floor through the day, sunset comes through the rose window, candles light at night, and cloud and rain dim the hall. Drag the day curve to see any hour, or play a whole day in a minute." />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#0c0908" />
   </head>
@@ -18,6 +18,7 @@
           <p id="where"></p>
           <p id="date"></p>
           <p id="next"></p>
+          <p id="weather"></p>
         </div>
       </div>
       <div id="controls">
@@ -51,6 +52,18 @@
           <option value="0">North</option>
         </select>
       </label>
+      <label>Sky
+        <select id="sky">
+          <option value="live">Live weather</option>
+          <option value="clear">Clear</option>
+          <option value="broken">Broken cloud</option>
+          <option value="overcast">Overcast</option>
+          <option value="rain">Rain</option>
+          <option value="snow">Snow</option>
+        </select>
+      </label>
+      <p id="skyMsg" class="note" hidden>Live weather could not be reached, so the sky is shown clear. You can pick a sky instead.</p>
+      <p class="note">Live weather is from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, which is sent the place rounded to about 10 km.</p>
       <label class="check"><input id="quiet" type="checkbox" /> Hide the clock when nobody is using it</label>
     </dialog>
     <script type="module" src="/src/main.js"></script>

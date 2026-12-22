@@ -195,7 +195,7 @@ function bake(renderer, w, h, colorNode) {
   return rt;
 }
 
-export function createWindows(renderer, { sunDir }) {
+export function createWindows(renderer, { sunDir, time, noiseTex }) {
   const pal = uniformArray(WARM_TO_COOL.flat(), 'vec3');
   const TW = 2048, TH = 1024;
   const kTex = float((ZA - ZB) / TW * 0.8);
@@ -218,7 +218,14 @@ export function createWindows(renderer, { sunDir }) {
   // ---- how far each window has filled (the height of the glass front), and the rose (radius)
   const frontL = uniformArray([0, 0, 0, 0, 0].map(() => 0), 'float');
   const frontR = uniformArray([0, 0, 0, 0, 0].map(() => 0), 'float');
-  const U = { rose: uniform(0), glowL: uniform(new THREE.Vector3(1, 1, 1)), glowR: uniform(new THREE.Vector3(1, 1, 1)), glowRose: uniform(new THREE.Vector3(1, 1, 1)), fade: uniform(1), gain: uniform(2.3) };
+  const U = { wet: uniform(0), rose: uniform(0), glowL: uniform(new THREE.Vector3(1, 1, 1)), glowR: uniform(new THREE.Vector3(1, 1, 1)), glowRose: uniform(new THREE.Vector3(1, 1, 1)), fade: uniform(1), gain: uniform(2.3) };
+
+  // rain running down the outside: wandering streaks that darken the glass a little, with a bright edge
+  const rain = (across, y) => {
+    const wander = texture(noiseTex, vec2(across.mul(0.6), y.mul(0.35).add(time.mul(0.05)))).r.mul(0.09);
+    const run = texture(noiseTex, vec2(across.add(wander).mul(2.3), y.mul(0.16).add(time.mul(0.11)))).b;
+    return mix(float(1), smoothstep(0.62, 0.5, run).mul(0.5).add(0.5).add(smoothstep(0.06, 0.0, abs(run.sub(0.6))).mul(0.25)), U.wet);
+  };
 
   // ---- the glass in the walls: one sheet per wall at the tracery's middle, showing the texture where it is open
   const S = (side) => {
@@ -235,7 +242,7 @@ export function createWindows(renderer, { sunDir }) {
     const hot = exp(age.max(0).div(-0.35));
     const lum = dot(s.rgb, vec3(0.3, 0.5, 0.2));
     const isLead = smoothstep(0.03, 0.005, lum).mul(s.a);
-    const glass = s.rgb.mul(side < 0 ? U.glowL : U.glowR).mul(1.9).mul(hot.mul(1.6).add(1));
+    const glass = s.rgb.mul(side < 0 ? U.glowL : U.glowR).mul(rain(z, y)).mul(1.9).mul(hot.mul(1.6).add(1));
     const leadGlow = vec3(1.0, 0.75, 0.4).mul(hot.mul(2.5)).mul(isLead);
     m.colorNode = glass.add(leadGlow).add(vec3(1, 0.92, 0.75).mul(smoothstep(0.12, 0.0, abs(age)).mul(3)));
     m.opacityNode = s.a.mul(set).mul(U.fade);
@@ -257,7 +264,7 @@ export function createWindows(renderer, { sunDir }) {
     const age = U.rose.sub(rr);
     const set = smoothstep(0.0, 0.06, age);
     const hot = exp(age.max(0).div(-0.5));
-    m.colorNode = s.rgb.mul(U.glowRose).mul(2.3).mul(hot.mul(1.6).add(1)).add(vec3(1, 0.92, 0.75).mul(smoothstep(0.15, 0.0, abs(age)).mul(3)));
+    m.colorNode = s.rgb.mul(U.glowRose).mul(rain(uv().x.mul(2 * RR), uv().y.mul(2 * RR))).mul(2.3).mul(hot.mul(1.6).add(1)).add(vec3(1, 0.92, 0.75).mul(smoothstep(0.15, 0.0, abs(age)).mul(3)));
     m.opacityNode = s.a.mul(set).mul(U.fade);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2 * RR, 2 * RR), m);
     mesh.position.set(HALL.rose[0], HALL.rose[1], HALL.roseZ);

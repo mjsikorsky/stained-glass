@@ -3,6 +3,7 @@ import '@fontsource/grenze/latin-500.css';
 import './style.css';
 import { sun, moon, crossings, dayOf, HORIZON } from './astro.js';
 import { lightFor } from './sky.js';
+import { createWeather, through, describe, SKIES, CLEAR } from './weather.js';
 import { PLACES } from './places.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +26,7 @@ const state = {
   place: okPlace(saved.place) ? saved.place : guessPlace(),
   rose: [0, 90, 180, 270].includes(saved.rose) ? saved.rose : 270,
   quiet: saved.quiet === true,
+  sky: saved.sky in SKIES ? saved.sky : 'live',
 };
 const save = () => { try { localStorage.setItem('sun-window', JSON.stringify(state)); } catch { /* private window */ } };
 
@@ -53,6 +55,21 @@ const fmt = {};
 const say = (t, opts) => (fmt[state.place.tz + JSON.stringify(opts)] ??= new Intl.DateTimeFormat(undefined, { timeZone: state.place.tz, ...opts })).format(t);
 const hm = (t) => say(t, { hour: 'numeric', minute: '2-digit' });
 const span = (ms) => { const m = Math.max(1, Math.round(ms / MIN)), h = Math.floor(m / 60); return h ? `${h} h ${m % 60} min` : `${m} min`; };
+
+// ---- the weather: live from the forecast, or a sky chosen by hand
+const weather = createWeather(() => { dirty = true; });
+const skyAt = (t) => (state.sky === 'live' ? weather.at(t) : SKIES[state.sky]);
+let shownSky = CLEAR;                 // eased toward the real one, so a change never jumps
+function easeSky(t, k) {
+  const w = skyAt(t) ?? CLEAR, a = shownSky, to = (key) => a[key] + (w[key] - a[key]) * k;
+  shownSky = { low: to('low'), mid: to('mid'), high: to('high'), wet: to('wet') };
+}
+function weatherWords(t) {
+  const w = skyAt(t);
+  if (state.sky !== 'live') return describe(w.code);
+  if (w) return describe(w.code);
+  return { loading: 'Checking the weather…', failed: 'Live weather not available' }[weather.status] ?? '';
+}
 
 let next = { key: '', list: [] };
 function sentence(t, s, m) {
@@ -96,6 +113,9 @@ function words(t, s, m) {
   set('where', state.place.name);
   set('date', say(t, { weekday: 'long', day: 'numeric', month: 'long' }));
   set('next', sentence(t, s, m));
+  set('weather', weatherWords(t));
+  $('weather').classList.toggle('minor', state.sky === 'live' && !skyAt(t));
+  $('skyMsg').hidden = !(state.sky === 'live' && weather.status === 'failed');
   $('scrub').setAttribute('aria-valuetext', hm(t));
   drawDay(t);
 }
@@ -150,12 +170,13 @@ $('search').addEventListener('input', listPlaces);
 $('search').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('places').querySelector('button')?.click(); } });
 $('settings').addEventListener('click', () => {
   $('search').value = ''; listPlaces(); $('geoMsg').textContent = '';
-  $('rose').value = String(state.rose); $('quiet').checked = state.quiet;
+  $('rose').value = String(state.rose); $('quiet').checked = state.quiet; $('sky').value = state.sky;
   panel.showModal();
 });
 $('close').addEventListener('click', () => panel.close());
 panel.addEventListener('click', (e) => { if (e.target === panel) panel.close(); });
 $('rose').addEventListener('change', () => { state.rose = +$('rose').value; save(); dirty = true; });
+$('sky').addEventListener('change', () => { state.sky = $('sky').value; save(); dirty = true; });
 $('quiet').addEventListener('change', () => { state.quiet = $('quiet').checked; save(); document.body.classList.toggle('quiet', state.quiet); });
 document.body.classList.toggle('quiet', state.quiet);
 
@@ -184,16 +205,23 @@ const aim = { x: 0, y: 0 }, look = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !panel.open) { aim.x = e.clientX / innerWidth * 2 - 1; aim.y = e.clientY / innerHeight * 2 - 1; } }, { passive: true });
 
 // ---------------------------------------------------------------- run
-let hall = null, dirty = true, lastWords = 0, lastLight = NaN;
+let hall = null, dirty = true, lastWords = 0, lastLight = NaN, bodies = null, lastFrame = 0;
 function update(ms) {
   const t = clock(ms);
   if (dirty || playing || ms - lastWords > 1000) {
     lastWords = ms;
+    if (state.sky === 'live') weather.tick(state.place);
     const s = sun(t, state.place), m = moon(t, state.place);
     words(t, s, m);
-    if (dirty || playing || !(Math.abs(t - lastLight) < 5000)) { lastLight = t; hall?.setLight(lightFor(s, m, state.rose)); }
+    if (dirty || playing || !(Math.abs(t - lastLight) < 5000)) { lastLight = t; bodies = [s, m]; }
     dirty = false;
   }
+  if (!hall) return;
+  // every frame: clouds pass faster than the sun moves
+  const still = reduced.matches;
+  easeSky(t, still || playing ? 1 : 1 - Math.exp(-(ms - lastFrame) / 1200));
+  lastFrame = ms;
+  hall.setLight(lightFor(...bodies, state.rose, through(shownSky, still ? null : ms / 1000)));
 }
 new ResizeObserver(() => { dirty = true; }).observe($('curve'));
 if (q.has('at')) { const t = Date.parse(q.get('at')); if (t) held = t; }
