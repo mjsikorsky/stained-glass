@@ -8,7 +8,7 @@
 import * as THREE from 'three/webgpu';
 import {
   vec2, vec3, vec4, float, int, uv, length, atan, sin, cos, fract, floor, min, max, clamp, smoothstep, mix, dot,
-  texture, uniform, uniformArray, round, abs, normalize, select, exp,
+  texture, uniform, uniformArray, round, abs, normalize, select, exp, cross,
 } from 'three/tsl';
 import { HALL, ease } from './stage.js';
 
@@ -277,7 +277,7 @@ export function createWindows(renderer, { sunDir, time, noiseTex }) {
   // Returns { open (0..1, how much of the sun gets in along this line), tint (colour the light takes on) }.
   const L = sunDir;
   const SUN_R = 0.0045;
-  const through = (p, sharp = 0) => {
+  const through = (p, sharp = 0, L = sunDir) => {
     const left = L.x.lessThan(0);
     const FAR = float(1e4);
     const tSide = left.select(float(-HALL.glassX), float(HALL.glassX)).sub(p.x).div(abs(L.x).lessThan(1e-4).select(float(1e-4), L.x)).abs();
@@ -304,16 +304,30 @@ export function createWindows(renderer, { sunDir, time, noiseTex }) {
     const s = useSide.select(sS, sR);
     const ok = useSide.select(inS.select(float(1), float(0)), inR.select(float(1), float(0)));
     const filled = useSide.select(filledS, filledR).mul(U.fade);
-    const open = s.a.mul(ok);
+    // the wall is thick: the more slantwise the light, the more its openings' own sides cut it off
+    const slant = useSide.select(abs(L.z).div(abs(L.x).max(1e-3)).mul(0.8 / LI.w), abs(L.x).div(abs(L.z).max(1e-3)).mul(0.3 / 0.72));
+    const open = s.a.mul(ok).mul(clamp(float(1).sub(slant), 0, 1));
     // the glass sends its colours on brighter than bare daylight would (the glass gathers it)
     const glassTint = s.rgb.div(s.a.max(0.02)).mul(U.gain);
     const tint = mix(vec3(1), glassTint, filled);
     return { open, tint };
   };
-  // the colour of the sunbeam where it reaches p (shadows are the shadow map's business)
-  const tintAt = (p) => {
-    const t = through(p);
-    return mix(vec3(1), t.tint, smoothstep(0.05, 0.4, t.open));
+  // The sunlight that lands on a surface at p. Old glass is wavy and scatters, so light through it lands as soft
+  // pools, blurrier the further it has come, not as a print of the window: a few rays spread over a small cone,
+  // each reading a blurred picture, bent a little by an uneven pane.
+  const SPREAD = 0.0075, BEND = 0.007;
+  const side1 = normalize(cross(L, vec3(0.31, 0.17, 0.93))), side2 = cross(L, side1);
+  const landAt = (p) => {
+    const wave = texture(noiseTex, p.xz.add(p.yy.mul(vec2(0.7, 0.4))).mul(0.09)).rg.sub(0.5).mul(BEND * 2);
+    let sum = vec3(0);
+    const RAYS = [[0, 0], [0.9, 0.3], [-0.3, 0.9], [-0.9, -0.3], [0.3, -0.9]];
+    for (const [x, y] of RAYS) {
+      const dir = normalize(L.add(side1.mul(wave.x.add(x * SPREAD))).add(side2.mul(wave.y.add(y * SPREAD))));
+      const t = through(p, Math.log2(SPREAD / SUN_R) - 0.6, dir);
+      sum = sum.add(t.tint.mul(t.open));
+    }
+    const c = sum.div(RAYS.length);
+    return mix(c, vec3(dot(c, vec3(0.3, 0.5, 0.2))), 0.07).mul(1.2);      // the colours mix a little on the way
   };
 
   // k from 0 (empty tracery) to 1 (every window full): the glass rises from the sills, nearest windows first
@@ -322,5 +336,5 @@ export function createWindows(renderer, { sunDir, time, noiseTex }) {
     U.rose.value = k >= 1 ? 99 : 3.6 * ease((k * 2.2 - 1.2) / 1);
   }
 
-  return { glassL, glassR, roseMesh, backMesh, through, tintAt, fill, U, rtL, rtR, rtRose, frontL, frontR };
+  return { glassL, glassR, roseMesh, backMesh, through, landAt, fill, U, rtL, rtR, rtRose, frontL, frontR };
 }

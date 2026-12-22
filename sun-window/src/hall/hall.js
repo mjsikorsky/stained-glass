@@ -97,7 +97,7 @@ export async function createHall({ grain, noiseTex, tint, time, marks = null }) 
     if (!o.isMesh) return;
     // the model file carries no material names, so go by the part's own
     o.material = PARTS[o.name] ?? stone;
-    o.castShadow = true;
+    o.castShadow = !/Wall|Tracery|RoseDress/.test(o.name);      // the walls' own light comes from windows.js
     o.receiveShadow = true;
   });
 

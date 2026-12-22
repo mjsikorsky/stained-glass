@@ -37,15 +37,17 @@ export async function createScene(canvas, { forceWebGL = false } = {}) {
   scene.add(windows.glassL, windows.glassR, windows.roseMesh, windows.backMesh, hall.group, hall.flames, ...hall.lights, floor.mesh);
 
   const beam = new THREE.DirectionalLight(0xffffff, 1);
-  // only the beam takes the glass's colours, so stone in shadow keeps its own
+  // only the beam takes the glass's colours, so stone in shadow keeps its own. What the windows and the walls
+  // round them let in comes from landAt, softly; the shadow map is for what stands inside the hall
   const uBeam = uniform(new THREE.Color());
-  beam.colorNode = uBeam.mul(windows.tintAt(positionWorld));
+  beam.colorNode = uBeam.mul(windows.landAt(positionWorld));
   beam.target.position.set(0, 5, -1);
   beam.castShadow = true;
   beam.shadow.mapSize.set(3072, 3072);
   Object.assign(beam.shadow.camera, { left: -19, right: 19, top: 19, bottom: -19, near: 4, far: 80 });
   beam.shadow.bias = -0.0004;
   beam.shadow.normalBias = 0.035;
+  beam.shadow.radius = 3;
   beam.shadow.autoUpdate = false;
   const hemi = new THREE.HemisphereLight(0xffffff, 0x2a221a, 0);
   const bounce = new THREE.PointLight(0xffffff, 0, 0, 2);
