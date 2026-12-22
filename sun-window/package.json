@@ -1,0 +1,21 @@
+{
+  "name": "sun-window",
+  "private": true,
+  "version": "0.1.0",
+  "description": "A Gothic hall whose stained glass is lit by the real sun and moon, live, for any place on Earth.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5191",
+    "build": "vite build",
+    "preview": "vite preview --port 5191",
+    "test": "node --test",
+    "places": "node scripts/make-places.mjs"
+  },
+  "dependencies": {
+    "@fontsource/grenze": "^5.2.5",
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^6.4.4"
+  }
+}

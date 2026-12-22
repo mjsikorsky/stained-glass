@@ -44,6 +44,10 @@ Most animated hero backgrounds are gradients or blobs. Polanaluz renders an actu
 | `stained-floor` | Back-wall window; light falls on the floor (Windows 11 vibe) |
 | `microsoft-classic` | Clean blue 2×2 panes, a tribute to the Windows wallpaper |
 
+## Also here
+
+[**Sun window**](sun-window/): a Gothic hall whose stained glass is lit by the real sun and moon for any place on Earth. A separate app with its own `package.json`; it does not use the Polanaluz library.
+
 ## Quick start
 
 ### 1. Design a look

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Sun window</title>
+    <meta name="claude:search" content="A Gothic hall whose stained-glass windows are lit by the real sun and moon for a chosen place, right now. A full-screen ambient clock: coloured light crosses the floor through the day, sunset comes through the rose window, candles light at night. Drag the day curve to see any hour, or play a whole day in a minute." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0908" />
+  </head>
+  <body>
+    <canvas id="stage" role="img" aria-label="A Gothic hall with sunlight falling through stained-glass windows"></canvas>
+    <p id="loading">Raising the hall…</p>
+
+    <main id="face">
+      <div id="top">
+        <h1 id="time"></h1>
+        <div id="facts">
+          <p id="where"></p>
+          <p id="date"></p>
+          <p id="next"></p>
+        </div>
+      </div>
+      <div id="controls">
+        <div id="track">
+          <svg id="curve" aria-hidden="true"></svg>
+          <input id="scrub" type="range" min="0" max="1439" step="1" aria-label="Time of day" />
+        </div>
+        <div id="buttons">
+          <button type="button" id="live" hidden>Back to now</button>
+          <button type="button" id="play">Play the day</button>
+          <button type="button" id="settings">Place and settings</button>
+          <button type="button" id="full">Full screen</button>
+        </div>
+      </div>
+    </main>
+
+    <dialog id="panel" aria-labelledby="panelTitle">
+      <div id="head"><h2 id="panelTitle">Place and settings</h2><button type="button" id="close">Close</button></div>
+      <label>City, or latitude and longitude
+        <input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="Chartres, or 48.45, 1.48" />
+      </label>
+      <button type="button" id="here">Use my location</button>
+      <p id="geoMsg" role="status"></p>
+      <div id="places"></div>
+      <p id="none" hidden>No city by that name here. Try a bigger one nearby, or type its latitude and longitude.</p>
+      <label>The rose window faces
+        <select id="rose">
+          <option value="270">West, for sunsets</option>
+          <option value="90">East, for sunrises</option>
+          <option value="180">South</option>
+          <option value="0">North</option>
+        </select>
+      </label>
+      <label class="check"><input id="quiet" type="checkbox" /> Hide the clock when nobody is using it</label>
+    </dialog>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
